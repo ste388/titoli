@@ -4,16 +4,16 @@
         "isin": "IT0001260618",
         "caricato": 3411.46,
         "qte": 189.958,
-        "prezzoNav": 22.65,
-        "lastUpdate": "04/12/2026 ore 18:00"
+        "prezzoNav": 22.68,
+        "lastUpdate": "05/12/2026 ore 18:00"
     },
     {
         "nome": "Obb 3Y",
         "isin": "IT0005579112",
         "caricato": 9995,
         "qte": 1987.472,
-        "prezzoNav": 5.14,
-        "lastUpdate": "04/12/2026 ore 18:00"
+        "prezzoNav": 5.15,
+        "lastUpdate": "05/12/2026 ore 18:00"
     },
     {
         "nome": "Difesa 85",
@@ -21,15 +21,15 @@
         "caricato": 9757.21,
         "qte": 1549.747,
         "prezzoNav": 6.32,
-        "lastUpdate": "04/12/2026 ore 18:00"
+        "lastUpdate": "05/12/2026 ore 18:00"
     },
     {
         "nome": "Eurizon 40",
         "isin": "IT0001080388",
         "caricato": 835.22,
         "qte": 73.252,
-        "prezzoNav": 11.62,
-        "lastUpdate": "04/12/2026 ore 18:00"
+        "prezzoNav": 11.64,
+        "lastUpdate": "05/12/2026 ore 18:00"
     },
     {
         "nome": "Escx 27",
@@ -37,6 +37,6 @@
         "caricato": 3467.64,
         "qte": 3,
         "prezzoNav": 1226.785312,
-        "lastUpdate": "04/12/2026 ore 18:00"
+        "lastUpdate": "05/12/2026 ore 18:00"
     }
 ]
