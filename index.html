@@ -225,9 +225,9 @@
         
         let unsubscribeFirestore = null;
         let titoloChartInstance = null; 
-        
-        // Nuova variabile per tenere traccia dell'anno selezionato nella tendina
-        let annoSelezionato = "all";
+        const annoCorrente = new Date().getFullYear().toString();
+        let annoSelezionato = annoCorrente;
+        let filtroInizializzato = false;
 
         const defaultPortafoglio = [
             { nome: "Energia", isin: "IT0001260618", caricato: 3216.50, qte: 181.334, prezzoNav: 22.130, lastUpdate: "-" },
@@ -283,25 +283,21 @@
             if (wrapper.classList.contains("show")) { arrow.innerText = "▲"; } else { arrow.innerText = "▼"; }
         }
         
-        // --- FUNZIONE PER POPOLARE LA TENDINA DEGLI ANNI ---
         function popolaTendinaAnni() {
             const select = document.getElementById("yearFilter");
             
-            // Estrae tutti gli anni univoci dalla cronologia
             const anniDisponibili = new Set();
             historyData.forEach(r => {
+                if (!r.data) return;
                 const parti = r.data.split('/');
                 if (parti.length >= 3) {
-                    const anno = parti[2].substring(0, 4); // Prende solo l'anno a 4 cifre
+                    const anno = parti[2].substring(0, 4);
                     anniDisponibili.add(anno);
                 }
             });
             
-            // Ordina gli anni dal più recente al più vecchio
             const arrayAnni = Array.from(anniDisponibili).sort((a, b) => b - a);
-            
-            // Mantiene la selezione corrente se esiste ancora
-            const currentSelection = select.value;
+            const previousSelection = filtroInizializzato ? select.value : annoCorrente;
             
             select.innerHTML = '<option value="all">Tutti gli anni</option>';
             arrayAnni.forEach(anno => {
@@ -311,16 +307,17 @@
                 select.appendChild(opt);
             });
             
-            if (arrayAnni.includes(currentSelection) || currentSelection === 'all') {
-                select.value = currentSelection;
-                annoSelezionato = currentSelection;
+            if (arrayAnni.includes(previousSelection) || previousSelection === 'all') {
+                select.value = previousSelection;
+                annoSelezionato = previousSelection;
             } else {
                 select.value = 'all';
                 annoSelezionato = 'all';
             }
+            
+            filtroInizializzato = true;
         }
 
-        // --- FUNZIONE CHE SCATTA QUANDO CAMBI L'ANNO ---
         function cambiaAnno() {
             annoSelezionato = document.getElementById("yearFilter").value;
             renderHistory();
@@ -384,15 +381,27 @@
             
             for (let i = historyData.length - 1; i >= 0; i--) {
                 const record = historyData[i];
+                if (!record.data) continue;
+                const parti = record.data.split('/');
+                if (parti.length < 3) continue;
                 
                 // Filtro anno anche per il grafico
-                const rowYear = record.data.split('/')[2].substring(0, 4);
+                const rowYear = parti[2].substring(0, 4);
                 if (annoSelezionato !== "all" && rowYear !== annoSelezionato) continue;
 
-                const fondoStorico = record.fondi.find(f => f.isin === isin);
-                if (fondoStorico) {
-                    dateLabels.push(record.data);
-                    valoriFru.push(fondoStorico.fru);
+                if (isin === 'TOTALE') {
+                    if (record.fondi && record.fondi.length > 0) {
+                        let totFru = 0;
+                        record.fondi.forEach(f => { totFru += (f.fru || 0); });
+                        dateLabels.push(record.data);
+                        valoriFru.push(Number(totFru.toFixed(2)));
+                    }
+                } else {
+                    const fondoStorico = record.fondi ? record.fondi.find(f => f.isin === isin) : null;
+                    if (fondoStorico) {
+                        dateLabels.push(record.data);
+                        valoriFru.push(fondoStorico.fru);
+                    }
                 }
             }
             
@@ -630,7 +639,10 @@
             
             let headerHTML = `<tr>
                 <th rowspan="2" style="width: 90px; vertical-align: middle;">Data</th>
-                <th colspan="2" style="background-color: #d1ecf1; border-right: 2px solid #ccc;">Totale<span class="sub-header">Att | Fru</span></th>`;
+                <th colspan="2" style="background-color: #d1ecf1; border-right: 2px solid #ccc;">
+                    <span class="chart-link" onclick="apriGraficoTitolo('TOTALE', 'Totale Portafoglio')" title="Clicca per il grafico dell'andamento totale">Totale</span>
+                    <span class="sub-header">Att | Fru</span>
+                </th>`;
             
             portafoglio.forEach(fondo => { 
                 headerHTML += `<th colspan="3">
@@ -644,13 +656,11 @@
             
             tbody.innerHTML = "";
             
-            // Variabile per contare se ci sono righe da mostrare per l'anno selezionato
             let righeMostrate = 0;
             
             historyData.forEach((row, index) => {
-                // FILTRO ANNO:
                 const rowYear = row.data.split('/')[2].substring(0, 4);
-                if (annoSelezionato !== "all" && rowYear !== annoSelezionato) return; // Salta questa riga se non è dell'anno scelto
+                if (annoSelezionato !== "all" && rowYear !== annoSelezionato) return;
                 
                 righeMostrate++;
                 const tr = document.createElement("tr"); 
@@ -662,8 +672,6 @@
                     });
                 }
                 
-                // Cerca sempre il giorno PRECEDENTE nell'array originale, 
-                // in modo che l'inizio dell'anno confronti i dati con la fine dell'anno precedente
                 const rowPrecedente = historyData[index + 1];
                 let prevTotFru = null;
                 if (rowPrecedente && rowPrecedente.fondi) {
@@ -709,7 +717,6 @@
                 tbody.appendChild(tr);
             });
             
-            // Messaggio se non ci sono dati per l'anno selezionato
             if (righeMostrate === 0) {
                 tbody.innerHTML = `<tr><td colspan="${(portafoglio.length * 3) + 3}" class="text-center">Nessun dato presente per l'anno selezionato.</td></tr>`;
             }
@@ -719,7 +726,7 @@
             unsubscribeFirestore = db.collection("app_dati").doc("cronologia").onSnapshot((doc) => {
                 if (doc.exists) {
                     historyData = doc.data().storico || [];
-                    popolaTendinaAnni(); // Aggiorna gli anni disponibili
+                    popolaTendinaAnni();
                     renderHistory();
                     renderTable(); 
                 } else {
